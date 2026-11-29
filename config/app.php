@@ -69,7 +69,7 @@ return [
 
     /*
     | Demo data / first administrator. Demo accounts use a well-known password,
-    | so they are only seeded locally unless SEED_DEMO_DATA=true is set.
+    | so they are only seeded when SEED_DEMO_DATA=true (or in tests).
     | On production set ADMIN_EMAIL and ADMIN_PASSWORD to create the real admin.
     */
     'seed_demo' => (bool) env('SEED_DEMO_DATA', false),
