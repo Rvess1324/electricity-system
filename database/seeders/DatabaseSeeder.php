@@ -107,11 +107,17 @@ class DatabaseSeeder extends Seeder
 
         // Service request assigned to the electrician
         // A pending request, so the admin has something to assign
-        ServiceRequest::create([
+        $pending = ServiceRequest::create([
             'household_id' => $household->id, 'meter_id' => $meter->id,
             'issue_description' => 'Sparks near the meter box.', 'status' => 'pending',
             'requested_date' => now()->toDateString(),
         ]);
+        $pending->events()->create(['user_id' => $houseUser->id, 'status' => 'pending', 'note' => 'Request submitted']);
+
+        // Richer classroom demo data (only with SEED_DEMO_DATA=true, never in tests by default)
+        if (config('app.seed_demo')) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 
     /**

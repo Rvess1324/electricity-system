@@ -1,8 +1,10 @@
-import { useConfirm } from '@/hooks/use-confirm';
+import { Head, router } from '@inertiajs/react';
+import { useState } from 'react';
+import CompleteJobDialog from '@/components/complete-job-dialog';
 import ListToolbar from '@/components/list-toolbar';
 import Pagination, { type Paginated } from '@/components/pagination';
+import StarRating from '@/components/star-rating';
 import StatusBadge from '@/components/status-badge';
-import { Head, router } from '@inertiajs/react';
 
 type Req = {
     id: number;
@@ -14,43 +16,90 @@ type Req = {
     status: string;
     requested_date: string;
     resolved_date: string | null;
+    scheduled_at: string | null;
+    completion_notes: string | null;
+    rating: number | null;
+    rating_comment: string | null;
 };
 
-export default function Index({ requests }: { requests: Paginated<Req> }) {
-    const { ask, dialog } = useConfirm();
+const buttonClass =
+    'h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90';
 
-    function resolve(r: Req) {
-        ask({
-            title: 'Mark as resolved',
-            description: `Mark the request for meter ${r.meter_no} as resolved?`,
-            confirmLabel: 'Mark resolved',
-            destructive: false,
-            onConfirm: () => {
-                router.patch(
-                    `/electrician/requests/${r.id}/resolve`,
-                    {},
-                    {
-                        preserveScroll: true,
-                        onSuccess: () => router.flushAll(),
-                    },
-                );
-            },
-        });
+function JobActions({ r, full = false }: { r: Req; full?: boolean }) {
+    const [completing, setCompleting] = useState(false);
+    const width = full ? 'w-full' : '';
+
+    function advance(action: 'accept' | 'start') {
+        router.patch(
+            `/electrician/requests/${r.id}/${action}`,
+            {},
+            { preserveScroll: true, onSuccess: () => router.flushAll() },
+        );
     }
 
+    if (r.status === 'assigned') {
+        return (
+            <button
+                onClick={() => advance('accept')}
+                className={`${buttonClass} ${width}`}
+            >
+                Accept job
+            </button>
+        );
+    }
+
+    if (r.status === 'accepted') {
+        return (
+            <button
+                onClick={() => advance('start')}
+                className={`${buttonClass} ${width}`}
+            >
+                Start work
+            </button>
+        );
+    }
+
+    if (r.status === 'in_progress') {
+        return (
+            <>
+                <button
+                    onClick={() => setCompleting(true)}
+                    className={`${buttonClass} ${width}`}
+                >
+                    Complete job
+                </button>
+                <CompleteJobDialog
+                    open={completing}
+                    onOpenChange={setCompleting}
+                    requestId={r.id}
+                    subtitle={`${r.household}, meter ${r.meter_no}`}
+                />
+            </>
+        );
+    }
+
+    return null;
+}
+
+export default function Index({ requests }: { requests: Paginated<Req> }) {
     return (
         <>
             <Head title="My Assigned Requests" />
-            {dialog}
             <div className="p-4 md:p-8">
                 <h1 className="mb-4 text-2xl font-semibold tracking-tight">
                     My Assigned Requests
                 </h1>
 
                 <ListToolbar
-                    options={['assigned', 'resolved']}
+                    options={[
+                        'assigned',
+                        'accepted',
+                        'in_progress',
+                        'resolved',
+                    ]}
                     placeholder="Search household, meter or issue..."
                 />
+
                 <div className="space-y-3 md:hidden">
                     {requests.data.length === 0 && (
                         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
@@ -80,20 +129,36 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                             <p className="mt-3 text-sm">
                                 {r.issue_description}
                             </p>
+                            {r.scheduled_at && (
+                                <p className="mt-2 text-sm font-medium">
+                                    Appointment:{' '}
+                                    {r.scheduled_at.replace('T', ' ')}
+                                </p>
+                            )}
+                            {r.completion_notes && (
+                                <p className="mt-2 rounded-md bg-muted p-2 text-sm">
+                                    Notes: {r.completion_notes}
+                                </p>
+                            )}
+                            {r.rating !== null && (
+                                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                                    <StarRating value={r.rating} size="sm" />
+                                    {r.rating_comment && (
+                                        <span className="text-muted-foreground">
+                                            {r.rating_comment}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
                             <p className="mt-2 text-xs text-muted-foreground">
                                 Requested {r.requested_date}
                                 {r.resolved_date
                                     ? ` · Resolved ${r.resolved_date}`
                                     : ''}
                             </p>
-                            {r.status === 'assigned' && (
-                                <button
-                                    onClick={() => resolve(r)}
-                                    className="mt-3 h-11 w-full rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                                >
-                                    Mark resolved
-                                </button>
-                            )}
+                            <div className="mt-3">
+                                <JobActions r={r} full />
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -107,8 +172,8 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                                 <th className="p-3 font-medium">Meter</th>
                                 <th className="p-3 font-medium">Issue</th>
                                 <th className="p-3 font-medium">Status</th>
+                                <th className="p-3 font-medium">Appointment</th>
                                 <th className="p-3 font-medium">Requested</th>
-                                <th className="p-3 font-medium">Resolved</th>
                                 <th className="p-3 font-medium"></th>
                             </tr>
                         </thead>
@@ -116,7 +181,7 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                             {requests.data.length === 0 && (
                                 <tr>
                                     <td className="p-3" colSpan={8}>
-                                        No requests are assigned to you.
+                                        No requests found.
                                     </td>
                                 </tr>
                             )}
@@ -136,23 +201,33 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                                     <td className="p-3">{r.meter_no}</td>
                                     <td className="p-3">
                                         {r.issue_description}
+                                        {r.completion_notes && (
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Notes: {r.completion_notes}
+                                            </p>
+                                        )}
+                                        {r.rating !== null && (
+                                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                                <StarRating value={r.rating} size="sm" />
+                                                {r.rating_comment && (
+                                                    <span className="text-muted-foreground">
+                                                        {r.rating_comment}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="p-3">
                                         <StatusBadge status={r.status} />
                                     </td>
-                                    <td className="p-3">{r.requested_date}</td>
                                     <td className="p-3">
-                                        {r.resolved_date ?? '-'}
+                                        {r.scheduled_at
+                                            ? r.scheduled_at.replace('T', ' ')
+                                            : '-'}
                                     </td>
+                                    <td className="p-3">{r.requested_date}</td>
                                     <td className="p-3 text-right">
-                                        {r.status === 'assigned' && (
-                                            <button
-                                                onClick={() => resolve(r)}
-                                                className="rounded-md bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90"
-                                            >
-                                                Mark resolved
-                                            </button>
-                                        )}
+                                        <JobActions r={r} />
                                     </td>
                                 </tr>
                             ))}

@@ -1,9 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import PageHeader from '@/components/page-header';
 import StatCard from '@/components/stat-card';
+import StatusBadge from '@/components/status-badge';
 
 type Props = {
     stats: { assigned: number; resolved: number };
+    rating: { average: number | null; count: number };
     upcoming: {
         id: number;
         household: string;
@@ -11,6 +13,8 @@ type Props = {
         meter_no: string;
         issue_description: string;
         requested_date: string;
+        status: string;
+        scheduled_at: string | null;
     }[];
     hasProfile: boolean;
 };
@@ -19,6 +23,7 @@ export default function ElectricianDashboard({
     stats,
     upcoming,
     hasProfile,
+    rating,
 }: Props) {
     return (
         <>
@@ -36,13 +41,26 @@ export default function ElectricianDashboard({
                     </p>
                 )}
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                     <StatCard
                         label="Assigned to you"
                         value={stats.assigned}
                         hint="Jobs waiting to be done"
                     />
                     <StatCard label="Resolved" value={stats.resolved} />
+                    <StatCard
+                        label="Your rating"
+                        value={
+                            rating.average !== null
+                                ? `${rating.average.toFixed(1)} / 5`
+                                : 'No ratings yet'
+                        }
+                        hint={
+                            rating.count > 0
+                                ? `From ${rating.count} rated job${rating.count > 1 ? 's' : ''}`
+                                : 'Households can rate finished jobs'
+                        }
+                    />
                 </div>
 
                 <section>
@@ -71,9 +89,7 @@ export default function ElectricianDashboard({
                                         <p className="font-semibold">
                                             {r.household}
                                         </p>
-                                        <span className="shrink-0 text-xs text-muted-foreground">
-                                            {r.requested_date}
-                                        </span>
+                                        <StatusBadge status={r.status} />
                                     </div>
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {r.address} · Meter {r.meter_no}
@@ -81,6 +97,11 @@ export default function ElectricianDashboard({
                                     <p className="mt-3 text-sm">
                                         {r.issue_description}
                                     </p>
+                                    {r.scheduled_at && (
+                                        <p className="mt-2 text-sm font-medium">
+                                            Appointment: {r.scheduled_at}
+                                        </p>
+                                    )}
                                 </li>
                             ))}
                         </ul>

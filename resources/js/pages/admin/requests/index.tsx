@@ -3,6 +3,8 @@ import Pagination, { type Paginated } from '@/components/pagination';
 import StatusBadge from '@/components/status-badge';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { useConfirm } from '@/hooks/use-confirm';
 
 type Req = {
     id: number;
@@ -13,11 +15,14 @@ type Req = {
     status: string;
     requested_date: string;
     resolved_date: string | null;
+    scheduled_at: string | null;
     electrician_id: number | null;
     electrician: string | null;
 };
 
 type Electrician = { id: number; name: string; specialization: string | null };
+
+const FINAL = ['resolved', 'cancelled'];
 
 function AssignCell({
     r,
@@ -27,42 +32,100 @@ function AssignCell({
     electricians: Electrician[];
 }) {
     const [value, setValue] = useState(r.electrician_id?.toString() ?? '');
+    const [when, setWhen] = useState(r.scheduled_at ?? '');
+    const { ask, dialog } = useConfirm();
 
-    if (r.status === 'resolved') {
+    if (FINAL.includes(r.status)) {
         return <span>{r.electrician ?? '-'}</span>;
     }
+
+    const canAssign = ['pending', 'assigned', 'accepted'].includes(r.status);
+    const unchanged =
+        value === (r.electrician_id?.toString() ?? '') &&
+        when === (r.scheduled_at ?? '') &&
+        r.status !== 'pending';
 
     function assign() {
         router.patch(
             `/admin/requests/${r.id}/assign`,
-            { electrician_id: value },
+            { electrician_id: value, scheduled_at: when || null },
             {
                 preserveScroll: true,
                 onSuccess: () => router.flushAll(),
+                onError: (errors) =>
+                    toast.error(
+                        Object.values(errors)[0] ??
+                            'Could not assign the request.',
+                    ),
             },
         );
     }
 
+    function cancel() {
+        ask({
+            title: 'Cancel this request',
+            description: `Cancel the service request for meter ${r.meter_no}? The household will see it as cancelled.`,
+            confirmLabel: 'Cancel request',
+            cancelLabel: 'Keep request',
+            destructive: true,
+            onConfirm: () => {
+                router.patch(
+                    `/admin/requests/${r.id}/cancel`,
+                    {},
+                    {
+                        preserveScroll: true,
+                        onSuccess: () => router.flushAll(),
+                    },
+                );
+            },
+        });
+    }
+
     return (
-        <div className="flex items-center gap-2">
-            <select
-                className="rounded-md border px-2 py-1"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-            >
-                <option value="">Choose...</option>
-                {electricians.map((e) => (
-                    <option key={e.id} value={e.id}>
-                        {e.name}
-                    </option>
-                ))}
-            </select>
+        <div className="flex flex-col gap-2">
+            {dialog}
+            {canAssign ? (
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        className="rounded-md border bg-background px-2 py-1"
+                        value={value}
+                        onChange={(e) => setValue(e.target.value)}
+                    >
+                        <option value="">Choose...</option>
+                        {electricians.map((e) => (
+                            <option key={e.id} value={e.id}>
+                                {e.name}
+                            </option>
+                        ))}
+                    </select>
+                    <input
+                        type="datetime-local"
+                        className="rounded-md border bg-background px-2 py-1"
+                        value={when}
+                        onChange={(e) => setWhen(e.target.value)}
+                        aria-label="Appointment"
+                    />
+                    <button
+                        onClick={assign}
+                        disabled={!value || unchanged}
+                        className="rounded-md bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+                    >
+                        {r.status === 'pending' ? 'Assign' : 'Reassign'}
+                    </button>
+                </div>
+            ) : (
+                <span>
+                    {r.electrician ?? '-'}
+                    {r.scheduled_at
+                        ? ` · ${r.scheduled_at.replace('T', ' ')}`
+                        : ''}
+                </span>
+            )}
             <button
-                onClick={assign}
-                disabled={!value || value === r.electrician_id?.toString()}
-                className="rounded-md bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+                onClick={cancel}
+                className="self-start text-sm text-red-600 underline dark:text-red-400"
             >
-                {r.status === 'pending' ? 'Assign' : 'Reassign'}
+                Cancel request
             </button>
         </div>
     );
@@ -84,7 +147,14 @@ export default function Index({
                 </h1>
 
                 <ListToolbar
-                    options={['pending', 'assigned', 'resolved']}
+                    options={[
+                        'pending',
+                        'assigned',
+                        'accepted',
+                        'in_progress',
+                        'resolved',
+                        'cancelled',
+                    ]}
                     placeholder="Search household, meter or issue..."
                 />
                 <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">

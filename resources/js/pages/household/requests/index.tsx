@@ -51,7 +51,14 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                 </div>
 
                 <ListToolbar
-                    options={['pending', 'assigned', 'resolved']}
+                    options={[
+                        'pending',
+                        'assigned',
+                        'accepted',
+                        'in_progress',
+                        'resolved',
+                        'cancelled',
+                    ]}
                     placeholder="Search..."
                 />
                 <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
@@ -94,11 +101,21 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                                     <td className="p-3">
                                         {r.resolved_date ?? '-'}
                                     </td>
-                                    <td className="p-3 text-right">
-                                        {r.status === 'pending' && (
+                                    <td className="space-x-3 p-3 text-right">
+                                        <Link
+                                            href={`/household/requests/${r.id}`}
+                                            className="underline"
+                                        >
+                                            View
+                                        </Link>
+                                        {[
+                                            'pending',
+                                            'assigned',
+                                            'accepted',
+                                        ].includes(r.status) && (
                                             <button
                                                 onClick={() => cancel(r)}
-                                                className="text-red-600 underline"
+                                                className="text-red-600 underline dark:text-red-400"
                                             >
                                                 Cancel
                                             </button>

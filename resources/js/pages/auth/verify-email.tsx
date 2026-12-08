@@ -1,5 +1,6 @@
 // Components
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
+import { useEffect } from 'react';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -7,6 +8,24 @@ import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 
 export default function VerifyEmail({ status }: { status?: string }) {
+    // Once the link in the email is clicked (in any tab or device), this page
+    // is asked again; the server then redirects a verified user to the dashboard.
+    useEffect(() => {
+        const check = () => {
+            if (document.visibilityState === 'visible') {
+                router.reload();
+            }
+        };
+
+        const timer = window.setInterval(check, 4000);
+        window.addEventListener('focus', check);
+
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener('focus', check);
+        };
+    }, []);
+
     return (
         <>
             <Head title="Email verification" />
@@ -25,6 +44,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
                             {processing && <Spinner />}
                             Resend verification email
                         </Button>
+
+                        <p className="text-xs text-muted-foreground">
+                            This page continues by itself after you click the
+                            link in your email.
+                        </p>
 
                         <TextLink
                             href={logout()}

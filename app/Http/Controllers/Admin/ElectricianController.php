@@ -6,6 +6,7 @@ use App\Actions\Admin\DeleteAccount;
 use App\Actions\Teams\CreateTeam;
 use App\Http\Controllers\Controller;
 use App\Models\Electrician;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,9 @@ class ElectricianController extends Controller
         $status = $request->string('status')->toString();
 
         $electricians = Electrician::with('user')
-            ->withCount(['serviceRequests as open_jobs' => fn ($query) => $query->where('status', 'assigned')])
+            ->withCount(['serviceRequests as open_jobs' => fn ($query) => $query->whereIn('status', ServiceRequest::ACTIVE)])
+            ->withAvg('ratings as rating_avg', 'rating')
+            ->withCount('ratings as rating_count')
             ->when(
                 in_array($status, Electrician::STATUSES, true),
                 fn ($query) => $query->where('status', $status),
@@ -68,6 +71,10 @@ class ElectricianController extends Controller
                 'specialization' => $electrician->specialization,
                 'status' => $electrician->status,
                 'open_jobs' => (int) $electrician->getAttribute('open_jobs'),
+                'rating_avg' => $electrician->getAttribute('rating_avg') !== null
+                    ? round((float) $electrician->getAttribute('rating_avg'), 1)
+                    : null,
+                'rating_count' => (int) $electrician->getAttribute('rating_count'),
             ]);
 
         return Inertia::render('admin/electricians/index', [
@@ -152,7 +159,7 @@ class ElectricianController extends Controller
 
     public function destroy(Electrician $electrician, DeleteAccount $deleteAccount): RedirectResponse
     {
-        if ($electrician->serviceRequests()->where('status', 'assigned')->exists()) {
+        if ($electrician->serviceRequests()->whereIn('status', ServiceRequest::ACTIVE)->exists()) {
             Inertia::flash('toast', [
                 'type' => 'error',
                 'message' => 'This electrician still has assigned jobs. Reassign them first.',

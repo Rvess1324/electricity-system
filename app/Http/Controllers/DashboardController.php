@@ -23,7 +23,8 @@ class DashboardController extends Controller
                 'pending_applications' => Electrician::where('status', Electrician::PENDING)->count(),
                 'tips' => EnergyTip::count(),
                 'pending' => ServiceRequest::where('status', 'pending')->count(),
-                'assigned' => ServiceRequest::where('status', 'assigned')->count(),
+                'assigned' => ServiceRequest::whereIn('status', ['assigned', 'accepted'])->count(),
+                'in_progress' => ServiceRequest::where('status', 'in_progress')->count(),
                 'resolved' => ServiceRequest::where('status', 'resolved')->count(),
             ],
             'pendingRequests' => ServiceRequest::with(['household.user', 'meter'])
@@ -74,7 +75,7 @@ class DashboardController extends Controller
                 'appliances' => $household->appliances()->count(),
                 'plans' => $household->energyPlans()->count(),
                 'saved_tips' => $household->savedTips()->count(),
-                'pending_requests' => $household->serviceRequests()->whereIn('status', ['pending', 'assigned'])->count(),
+                'pending_requests' => $household->serviceRequests()->whereIn('status', ServiceRequest::OPEN)->count(),
                 'appliance_kwh' => round($applianceKwh, 1),
                 'last30_kwh' => round($last30Kwh, 1),
                 'last30_cost' => round($last30Cost, 2),
@@ -100,14 +101,20 @@ class DashboardController extends Controller
 
         $requests = $electrician?->serviceRequests() ?? null;
 
+        $ratingCount = $electrician ? $electrician->ratings()->count() : 0;
+        $ratingAverage = $electrician && $ratingCount > 0
+            ? round((float) $electrician->ratings()->avg('rating'), 1)
+            : null;
+
         return Inertia::render('electrician/dashboard', [
+            'rating' => ['average' => $ratingAverage, 'count' => $ratingCount],
             'stats' => [
-                'assigned' => $requests ? (clone $requests)->where('status', 'assigned')->count() : 0,
+                'assigned' => $requests ? (clone $requests)->whereIn('status', ServiceRequest::ACTIVE)->count() : 0,
                 'resolved' => $requests ? (clone $requests)->where('status', 'resolved')->count() : 0,
             ],
             'upcoming' => $requests
                 ? (clone $requests)->with(['household.user', 'meter'])
-                    ->where('status', 'assigned')
+                    ->whereIn('status', ServiceRequest::ACTIVE)
                     ->latest('id')
                     ->take(5)
                     ->get()
@@ -118,6 +125,8 @@ class DashboardController extends Controller
                         'meter_no' => $r->meter->meter_no,
                         'issue_description' => $r->issue_description,
                         'requested_date' => $r->requested_date,
+                        'status' => $r->status,
+                        'scheduled_at' => $r->scheduled_at?->format('Y-m-d H:i'),
                     ])
                 : [],
             'hasProfile' => (bool) $electrician,

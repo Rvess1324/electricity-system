@@ -40,6 +40,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('users/{user}/verify-email', [UserVerificationController::class, 'store'])->name('users.verify-email');
     Route::get('requests', [AdminServiceRequestController::class, 'index'])->name('requests.index');
     Route::patch('requests/{serviceRequest}/assign', [AdminServiceRequestController::class, 'assign'])->name('requests.assign');
+    Route::patch('requests/{serviceRequest}/cancel', [AdminServiceRequestController::class, 'cancel'])->name('requests.cancel');
 });
 
 // HOUSEHOLD
@@ -57,6 +58,8 @@ Route::middleware(['auth', 'verified', 'role:household'])->prefix('household')->
     Route::get('requests', [HouseholdServiceRequestController::class, 'index'])->name('requests.index');
     Route::get('requests/create', [HouseholdServiceRequestController::class, 'create'])->name('requests.create');
     Route::post('requests', [HouseholdServiceRequestController::class, 'store'])->name('requests.store');
+    Route::get('requests/{serviceRequest}', [HouseholdServiceRequestController::class, 'show'])->name('requests.show');
+    Route::post('requests/{serviceRequest}/rating', [HouseholdServiceRequestController::class, 'rate'])->name('requests.rate');
     Route::delete('requests/{serviceRequest}', [HouseholdServiceRequestController::class, 'destroy'])->name('requests.destroy');
 });
 
@@ -72,6 +75,8 @@ Route::middleware(['auth', 'verified', 'role:electrician'])->prefix('electrician
     Route::middleware('electrician.approved')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'electrician'])->name('dashboard');
         Route::get('requests', [ElectricianServiceRequestController::class, 'index'])->name('requests.index');
+        Route::patch('requests/{serviceRequest}/accept', [ElectricianServiceRequestController::class, 'accept'])->name('requests.accept');
+        Route::patch('requests/{serviceRequest}/start', [ElectricianServiceRequestController::class, 'start'])->name('requests.start');
         Route::patch('requests/{serviceRequest}/resolve', [ElectricianServiceRequestController::class, 'resolve'])->name('requests.resolve');
     });
 });
