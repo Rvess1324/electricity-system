@@ -189,7 +189,7 @@ test('the admin electrician list shows each electricians rating', function () {
 
     $this->actingAs($admin)->get('/admin/electricians')
         ->assertInertia(fn (Assert $page) => $page
-            ->where('electricians.data.0.rating_avg', 5.0)
+            ->where('electricians.data.0.rating_avg', 5)
             ->where('electricians.data.0.rating_count', 1));
 });
 

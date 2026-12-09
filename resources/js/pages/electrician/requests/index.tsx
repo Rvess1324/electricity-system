@@ -208,7 +208,10 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                                         )}
                                         {r.rating !== null && (
                                             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                                                <StarRating value={r.rating} size="sm" />
+                                                <StarRating
+                                                    value={r.rating}
+                                                    size="sm"
+                                                />
                                                 {r.rating_comment && (
                                                     <span className="text-muted-foreground">
                                                         {r.rating_comment}

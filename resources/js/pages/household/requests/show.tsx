@@ -154,7 +154,9 @@ export default function Show({ request: r }: Props) {
                         >
                             <StarRating
                                 value={ratingForm.data.rating}
-                                onChange={(n) => ratingForm.setData('rating', n)}
+                                onChange={(n) =>
+                                    ratingForm.setData('rating', n)
+                                }
                             />
                             {ratingForm.errors.rating && (
                                 <p className="text-sm text-red-600 dark:text-red-400">
@@ -165,7 +167,10 @@ export default function Show({ request: r }: Props) {
                                 rows={3}
                                 value={ratingForm.data.comment}
                                 onChange={(e) =>
-                                    ratingForm.setData('comment', e.target.value)
+                                    ratingForm.setData(
+                                        'comment',
+                                        e.target.value,
+                                    )
                                 }
                                 placeholder="Optional comment"
                                 className="w-full rounded-md border bg-background px-3 py-2 text-sm"
