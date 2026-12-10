@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ServiceRequestNotifier;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -85,6 +86,9 @@ class ServiceRequest extends Model
             $this->update($attributes + ['status' => $status]);
             $this->events()->create(['user_id' => $by?->id, 'status' => $status, 'note' => $note]);
         });
+
+        // A failed notice must never undo or block the status change itself.
+        rescue(fn () => ServiceRequestNotifier::statusChanged($this, $status, $by));
     }
 
     /**

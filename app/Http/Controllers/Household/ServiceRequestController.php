@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Household;
 
 use App\Http\Controllers\Controller;
 use App\Models\ServiceRequest;
+use App\Support\ServiceRequestNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -74,6 +75,8 @@ class ServiceRequestController extends Controller
             'status' => 'pending',
             'note' => 'Request submitted',
         ]);
+
+        rescue(fn () => ServiceRequestNotifier::submitted($serviceRequest));
 
         return redirect()->route('household.requests.index');
     }
@@ -148,12 +151,14 @@ class ServiceRequestController extends Controller
             'comment' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $serviceRequest->rating()->create([
+        $rating = $serviceRequest->rating()->create([
             'household_id' => $serviceRequest->household_id,
             'electrician_id' => $serviceRequest->electrician_id,
             'rating' => $data['rating'],
             'comment' => $data['comment'] ?? null,
         ]);
+
+        rescue(fn () => ServiceRequestNotifier::rated($serviceRequest, $rating));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Thank you for your rating.']);
 

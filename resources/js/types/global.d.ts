@@ -1,5 +1,6 @@
 import type { Auth } from '@/types/auth';
 import type { Team } from '@/types/teams';
+import type { NotificationItem } from '@/types/ui';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -14,6 +15,10 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             electricianStatus: string | null;
+            notifications: {
+                unread: number;
+                recent: NotificationItem[];
+            } | null;
             currentTeam: Team | null;
             teams: Team[];
             [key: string]: unknown;

@@ -17,6 +17,7 @@ use App\Http\Controllers\Household\PlanItemController;
 use App\Http\Controllers\Household\ServiceRequestController as HouseholdServiceRequestController;
 use App\Http\Controllers\Household\TipController;
 use App\Http\Controllers\Household\UsageRecordController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Auth;
@@ -96,6 +97,12 @@ Route::prefix('{current_team}')
             });
         })->name('dashboard');
     });
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');

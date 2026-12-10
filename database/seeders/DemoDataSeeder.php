@@ -10,6 +10,7 @@ use App\Models\Meter;
 use App\Models\ServiceRating;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\ServiceRequestNotifier;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -68,6 +69,14 @@ class DemoDataSeeder extends Seeder
         $this->makeRequest($ana, $anaMeter, $anaUser, $adminUserId, 'There is a burning smell near a wall socket.', 'accepted', 1, $luz);
         $anaDone = $this->makeRequest($ana, $anaMeter, $anaUser, $adminUserId, 'No power in the bedroom outlets.', 'resolved', 15, $luz);
         $this->makeRequest($ana, $anaMeter, $anaUser, $adminUserId, 'Fixed by ourselves, request no longer needed.', 'cancelled', 6);
+
+        foreach (ServiceRequest::with(['household.user', 'electrician.user'])->get() as $demoRequest) {
+            if ($demoRequest->status === 'pending') {
+                ServiceRequestNotifier::submitted($demoRequest);
+            } else {
+                ServiceRequestNotifier::statusChanged($demoRequest, $demoRequest->status);
+            }
+        }
 
         // Sample ratings (demo data only)
         $this->rate($joseDone, 5, 'Polite and fixed it quickly. (sample data)');
