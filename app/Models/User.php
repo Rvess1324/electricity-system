@@ -20,6 +20,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $first_name
+ * @property string|null $middle_name
+ * @property string|null $last_name
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -35,7 +38,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'email', 'password', 'current_team_id', 'role'])]
+#[Fillable(['name', 'first_name', 'middle_name', 'last_name', 'email', 'password', 'current_team_id', 'role'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -59,6 +62,35 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasTeams, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * `name` is always the full name. Whichever side is edited, the other follows:
+     * name parts rebuild `name`; a changed `name` (registration, admin forms,
+     * factories) is split back into the parts.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            if ($user->isDirty(['first_name', 'middle_name', 'last_name'])) {
+                $user->name = trim(implode(' ', array_filter(
+                    [$user->first_name, $user->middle_name, $user->last_name],
+                    fn ($part) => $part !== null && trim((string) $part) !== '',
+                )));
+
+                return;
+            }
+
+            if ($user->isDirty('name') || ! $user->exists) {
+                $parts = preg_split('/\s+/', trim((string) $user->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $first = array_shift($parts);
+                $last = $parts === [] ? null : array_pop($parts);
+
+                $user->first_name = $first;
+                $user->middle_name = $parts === [] ? null : implode(' ', $parts);
+                $user->last_name = $last;
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

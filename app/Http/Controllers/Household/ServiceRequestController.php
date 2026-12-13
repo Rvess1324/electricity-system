@@ -22,9 +22,19 @@ class ServiceRequestController extends Controller
     public function index(Request $request)
     {
         $status = $request->string('status')->toString();
+        $search = trim($request->string('q')->toString());
 
         $requests = $this->household()->serviceRequests()
             ->with(['meter', 'electrician.user'])
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+
+                $query->where(function ($query) use ($like) {
+                    $query->where('issue_description', 'like', $like)
+                        ->orWhereHas('meter', fn ($m) => $m->where('meter_no', 'like', $like))
+                        ->orWhereHas('electrician.user', fn ($u) => $u->where('name', 'like', $like));
+                });
+            })
             ->when(
                 in_array($status, ServiceRequest::STATUSES, true),
                 fn ($query) => $query->where('status', $status),
@@ -45,7 +55,7 @@ class ServiceRequestController extends Controller
 
         return Inertia::render('household/requests/index', [
             'requests' => $requests,
-            'filters' => ['status' => $status],
+            'filters' => ['q' => $search, 'status' => $status],
         ]);
     }
 
