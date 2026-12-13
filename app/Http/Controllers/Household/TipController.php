@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Household;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnergyTip;
+use App\Support\ApplianceTypes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -22,13 +23,8 @@ class TipController extends Controller
 
         $savedIds = $household->savedTips()->pluck('energy_tips.id')->all();
 
-        // Categories of my appliances, lower-cased so "cooling" matches "Cooling"
-        $myCategories = $household->appliances()
-            ->whereNotNull('category')
-            ->pluck('category')
-            ->map(fn ($c) => strtolower(trim($c)))
-            ->unique()
-            ->values();
+        // Kinds of appliance I really own, worked out from their names
+        $owned = ApplianceTypes::owned($household->appliances()->pluck('appliance_name'));
 
         $query = EnergyTip::latest();
         if ($request->filled('category')) {
@@ -41,7 +37,8 @@ class TipController extends Controller
             'description' => $t->description,
             'category' => $t->category,
             'saved' => in_array($t->id, $savedIds),
-            'suggested' => $t->category !== null && $myCategories->contains(strtolower($t->category)),
+            // Only tips about an appliance I own; generic tips are listed but not flagged
+            'suggested' => array_intersect(ApplianceTypes::forTip($t->title, $t->description), $owned) !== [],
         ])->sortByDesc('suggested')->values();
 
         return Inertia::render('household/tips/index', [
