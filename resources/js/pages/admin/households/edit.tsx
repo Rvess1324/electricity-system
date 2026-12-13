@@ -4,6 +4,9 @@ import { Head } from '@inertiajs/react';
 type Household = {
     id: number;
     name: string;
+    first_name: string | null;
+    middle_name: string | null;
+    last_name: string | null;
     email: string;
     address: string;
     phone_no: string | null;

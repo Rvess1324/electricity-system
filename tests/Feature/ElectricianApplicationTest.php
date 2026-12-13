@@ -317,7 +317,8 @@ test('the admin list can be filtered by application status', function () {
 
 test('an electrician created by an admin is approved immediately', function () {
     $this->actingAs(applicationAdmin())->post('/admin/electricians', [
-        'name' => 'Admin Made',
+        'first_name' => 'Admin',
+        'last_name' => 'Made',
         'email' => 'admin.made@example.com',
         'license_no' => 'LIC-1',
         'password' => 'a-Strong-Passw0rd!',

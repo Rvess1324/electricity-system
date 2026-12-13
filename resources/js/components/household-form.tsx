@@ -4,6 +4,9 @@ import { type FormEvent } from 'react';
 type Household = {
     id: number;
     name: string;
+    first_name: string | null;
+    middle_name: string | null;
+    last_name: string | null;
     email: string;
     address: string;
     phone_no: string | null;
@@ -11,7 +14,9 @@ type Household = {
 
 export default function HouseholdForm({ household }: { household: Household }) {
     const { data, setData, put, processing, errors } = useForm({
-        name: household.name,
+        first_name: household?.first_name ?? '',
+        middle_name: household?.middle_name ?? '',
+        last_name: household?.last_name ?? '',
         email: household.email,
         address: household.address,
         phone_no: household.phone_no ?? '',
@@ -28,13 +33,43 @@ export default function HouseholdForm({ household }: { household: Household }) {
     return (
         <form onSubmit={submit} className="max-w-md space-y-4">
             <div>
-                <label className="mb-1 block text-sm font-medium">Name</label>
+                <label className="mb-1 block text-sm font-medium">
+                    First name
+                </label>
                 <input
                     className={input}
-                    value={data.name}
-                    onChange={(e) => setData('name', e.target.value)}
+                    value={data.first_name}
+                    onChange={(e) => setData('first_name', e.target.value)}
                 />
-                {errors.name && <p className={error}>{errors.name}</p>}
+                {errors.first_name && (
+                    <p className={error}>{errors.first_name}</p>
+                )}
+            </div>
+            <div>
+                <label className="mb-1 block text-sm font-medium">
+                    Middle name (optional)
+                </label>
+                <input
+                    className={input}
+                    value={data.middle_name}
+                    onChange={(e) => setData('middle_name', e.target.value)}
+                />
+                {errors.middle_name && (
+                    <p className={error}>{errors.middle_name}</p>
+                )}
+            </div>
+            <div>
+                <label className="mb-1 block text-sm font-medium">
+                    Last name
+                </label>
+                <input
+                    className={input}
+                    value={data.last_name}
+                    onChange={(e) => setData('last_name', e.target.value)}
+                />
+                {errors.last_name && (
+                    <p className={error}>{errors.last_name}</p>
+                )}
             </div>
             <div>
                 <label className="mb-1 block text-sm font-medium">Email</label>

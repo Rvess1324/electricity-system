@@ -4,6 +4,9 @@ import { Head } from '@inertiajs/react';
 type Electrician = {
     id: number;
     name: string;
+    first_name: string | null;
+    middle_name: string | null;
+    last_name: string | null;
     email: string;
     license_no: string;
     specialization: string | null;

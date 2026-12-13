@@ -19,6 +19,7 @@ test('profile information can be updated', function () {
         ->actingAs($user)
         ->patch(route('profile.update'), [
             'first_name' => 'Test',
+            'middle_name' => '',
             'last_name' => 'User',
             'email' => 'test@example.com',
         ]);
