@@ -8,6 +8,7 @@ import {
     LayoutGrid,
     Lightbulb,
     Plug,
+    SlidersHorizontal,
     Users,
     Wrench,
 } from 'lucide-react';
@@ -95,6 +96,11 @@ export function AppSidebar() {
                       title: 'Households',
                       href: '/admin/households',
                       icon: Users,
+                  },
+                  {
+                      title: 'Settings',
+                      href: '/admin/settings',
+                      icon: SlidersHorizontal,
                   },
               ]
             : []),

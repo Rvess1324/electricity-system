@@ -157,7 +157,43 @@ export default function Index({
                     ]}
                     placeholder="Search household, meter or issue..."
                 />
-                <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+                <div className="space-y-3 md:hidden">
+                    {requests.data.length === 0 && (
+                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            No service requests found.
+                        </p>
+                    )}
+                    {requests.data.map((r) => (
+                        <div
+                            key={r.id}
+                            className="rounded-xl border bg-card p-4 shadow-xs"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="font-semibold">
+                                        {r.household}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {r.address}
+                                    </p>
+                                </div>
+                                <StatusBadge status={r.status} />
+                            </div>
+                            <p className="mt-2 text-sm">
+                                {r.issue_description}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Meter {r.meter_no} · Requested{' '}
+                                {r.requested_date}
+                            </p>
+                            <div className="mt-3 border-t pt-3">
+                                <AssignCell r={r} electricians={electricians} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-xs md:block">
                     <table className="w-full text-left text-sm">
                         <thead className="border-b bg-muted/50">
                             <tr>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Rate;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,7 +23,7 @@ class EnergyPlan extends Model
     // All the plan math in one place
     public function summary(): array
     {
-        $rate = (float) config('electricity.rate');
+        $rate = Rate::perKwh();
         $items = $this->planItems()->with('appliance')->get();
 
         // kWh/month = watts x hours/day x 30 / 1000

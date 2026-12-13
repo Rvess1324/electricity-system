@@ -83,7 +83,7 @@ export default function Show({
                         </h1>
                         <p className="text-sm text-muted-foreground">
                             {plan.start_date} to {plan.end_date} · rate{' '}
-                            {peso(rate)} per kWh
+                            {peso(rate)} per kWh (estimate)
                         </p>
                     </div>
                     <div className="space-x-3">

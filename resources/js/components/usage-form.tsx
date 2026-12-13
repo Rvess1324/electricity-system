@@ -59,6 +59,9 @@ export default function UsageForm({
             </div>
             <p className="text-sm">
                 Estimated cost at {peso(rate)} per kWh: <b>{peso(preview)}</b>
+                <span className="block text-xs text-muted-foreground">
+                    An estimate only. Check your actual electric bill.
+                </span>
             </p>
             <div className="flex gap-3">
                 <button
