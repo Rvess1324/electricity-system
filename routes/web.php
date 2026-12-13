@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ElectricianController;
 use App\Http\Controllers\Admin\ElectricianReviewController;
 use App\Http\Controllers\Admin\EnergyTipController;
 use App\Http\Controllers\Admin\HouseholdController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserVerificationController;
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('requests', [AdminServiceRequestController::class, 'index'])->name('requests.index');
     Route::patch('requests/{serviceRequest}/assign', [AdminServiceRequestController::class, 'assign'])->name('requests.assign');
     Route::patch('requests/{serviceRequest}/cancel', [AdminServiceRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 });

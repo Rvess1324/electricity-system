@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BarChart3,
     Bookmark,
     ClipboardList,
     FileCheck,
@@ -96,6 +97,11 @@ export function AppSidebar() {
                       title: 'Households',
                       href: '/admin/households',
                       icon: Users,
+                  },
+                  {
+                      title: 'Reports',
+                      href: '/admin/reports',
+                      icon: BarChart3,
                   },
                   {
                       title: 'Settings',
