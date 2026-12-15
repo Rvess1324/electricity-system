@@ -507,9 +507,9 @@ INSERT INTO teams (id, name, slug, is_personal, created_at, updated_at) VALUES
 
 -- Password for sample users below is: password
 INSERT INTO users (id, name, first_name, middle_name, last_name, email, email_verified_at, password, current_team_id, role, created_at, updated_at) VALUES
-(1, 'Admin User', 'Admin', NULL, 'User', 'admin@example.com', NOW(), '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 'admin', NOW(), NOW()),
-(2, 'Juan Dela Cruz', 'Juan', NULL, 'Dela Cruz', 'household@example.com', NOW(), '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'household', NOW(), NOW()),
-(3, 'Pedro Santos', 'Pedro', NULL, 'Santos', 'electrician@example.com', NOW(), '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 3, 'electrician', NOW(), NOW());
+(1, 'Admin User', 'Admin', NULL, 'User', 'admin@example.com', NOW(), '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 'admin', NOW(), NOW()),
+(2, 'Juan Dela Cruz', 'Juan', NULL, 'Dela Cruz', 'household@example.com', NOW(), '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'household', NOW(), NOW()),
+(3, 'Pedro Santos', 'Pedro', NULL, 'Santos', 'electrician@example.com', NOW(), '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 3, 'electrician', NOW(), NOW());
 
 INSERT INTO team_members (team_id, user_id, role, created_at, updated_at) VALUES
 (1, 1, 'owner', NOW(), NOW()),

@@ -296,7 +296,7 @@ Every relation in the ElecTrack schema satisfies **First, Second, and Third Norm
 
 1. Open **MySQL Workbench** and connect to your local MySQL/MariaDB server (e.g., XAMPP MySQL on port `3306`).
 2. Run [`database/sql/electrack_mysql_workbench.sql`](../database/sql/electrack_mysql_workbench.sql) to build the schema, `CHECK` constraints, `VIEW`s, least-privilege user, and sample data.
-3. Click **Database → Reverse Engineer** in MySQL Workbench to display the live generated **EER Diagram** matching the `.drawio` diagrams.
+3. Click **Database → Reverse Engineer** in MySQL Workbench to display the live generated **EER Diagram**.
 4. Open [`database/sql/electrack_rubric_queries.sql`](../database/sql/electrack_rubric_queries.sql) to demonstrate:
     - `INSERT`, `UPDATE`, `DELETE`
     - Multi-table `JOIN` + `GROUP BY` + `HAVING`
