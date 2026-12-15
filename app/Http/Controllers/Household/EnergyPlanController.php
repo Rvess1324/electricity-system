@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Household;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnergyPlan;
+use App\Support\Rate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -70,7 +71,7 @@ class EnergyPlanController extends Controller
             'plan' => $plan,
             'items' => $items,
             'summary' => $plan->summary(),
-            'rate' => (float) config('electricity.rate'),
+            'rate' => Rate::perKwh(),
         ]);
     }
 

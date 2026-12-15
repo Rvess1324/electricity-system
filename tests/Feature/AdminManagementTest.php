@@ -51,7 +51,8 @@ test('non-admins cannot create or delete accounts', function () {
 
 test('an admin can create an electrician account that is verified and has a team', function () {
     $this->actingAs(adminUser())->post('/admin/electricians', [
-        'name' => 'New Sparky',
+        'first_name' => 'Sparky',
+        'last_name' => 'Electrician',
         'email' => 'Sparky@Example.com',
         'license_no' => 'LIC-9',
         'specialization' => 'Wiring',
@@ -71,12 +72,13 @@ test('creating an electrician validates input and rejects duplicate emails', fun
 
     $this->actingAs(adminUser())
         ->post('/admin/electricians', [
-            'name' => '',
+            'first_name' => '',
+            'last_name' => '',
             'email' => $existing->user->email,
             'license_no' => '',
             'password' => 'short',
         ])
-        ->assertSessionHasErrors(['name', 'email', 'license_no', 'password']);
+        ->assertSessionHasErrors(['first_name', 'last_name', 'email', 'license_no', 'password']);
 });
 
 test('an admin can update an electrician and keep the password when left blank', function () {
@@ -84,7 +86,8 @@ test('an admin can update an electrician and keep the password when left blank',
     $oldHash = $electrician->user->password;
 
     $this->actingAs(adminUser())->put("/admin/electricians/{$electrician->id}", [
-        'name' => 'Renamed',
+        'first_name' => 'Renamed',
+        'last_name' => 'Person',
         'email' => $electrician->user->email,
         'license_no' => 'LIC-NEW',
         'specialization' => '',
@@ -92,7 +95,7 @@ test('an admin can update an electrician and keep the password when left blank',
     ])->assertRedirect('/admin/electricians');
 
     $electrician->refresh();
-    expect($electrician->user->name)->toBe('Renamed')
+    expect($electrician->user->name)->toBe('Renamed Person')
         ->and($electrician->license_no)->toBe('LIC-NEW')
         ->and($electrician->specialization)->toBeNull()
         ->and($electrician->user->password)->toBe($oldHash);
@@ -158,13 +161,15 @@ test('an admin can update a household and cannot reuse another email', function 
     $admin = adminUser();
 
     $this->actingAs($admin)->put("/admin/households/{$household->id}", [
-        'name' => 'Renamed Home',
+        'first_name' => 'Renamed',
+        'last_name' => 'Home',
         'email' => $other->user->email,
         'address' => 'New Address',
     ])->assertSessionHasErrors('email');
 
     $this->actingAs($admin)->put("/admin/households/{$household->id}", [
-        'name' => 'Renamed Home',
+        'first_name' => 'Renamed',
+        'last_name' => 'Home',
         'email' => $household->user->email,
         'address' => 'New Address',
         'phone_no' => '0917',

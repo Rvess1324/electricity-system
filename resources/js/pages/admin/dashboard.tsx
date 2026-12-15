@@ -11,6 +11,7 @@ type Props = {
         tips: number;
         pending: number;
         assigned: number;
+        in_progress: number;
         resolved: number;
     };
     pendingRequests: {
@@ -36,7 +37,7 @@ export default function AdminDashboard({ stats, pendingRequests }: Props) {
                     <h2 className="mb-3 text-sm font-medium text-muted-foreground">
                         Service requests
                     </h2>
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <StatCard
                             label="Pending"
                             value={stats.pending}
@@ -45,7 +46,12 @@ export default function AdminDashboard({ stats, pendingRequests }: Props) {
                         <StatCard
                             label="Assigned"
                             value={stats.assigned}
-                            hint="In the hands of an electrician"
+                            hint="Assigned or accepted"
+                        />
+                        <StatCard
+                            label="In progress"
+                            value={stats.in_progress}
+                            hint="Work has started"
                         />
                         <StatCard label="Resolved" value={stats.resolved} />
                     </div>

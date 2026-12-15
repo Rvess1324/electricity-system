@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Electrician;
 use App\Models\ServiceRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ class ServiceRequestController extends Controller
 
         $requests = ServiceRequest::with(['household.user', 'meter', 'electrician.user'])
             ->when(
-                in_array($status, ['pending', 'assigned', 'resolved'], true),
+                in_array($status, ServiceRequest::STATUSES, true),
                 fn ($query) => $query->where('status', $status),
             )
             ->when($search !== '', function ($query) use ($search) {
@@ -42,6 +43,7 @@ class ServiceRequestController extends Controller
                 'status' => $r->status,
                 'requested_date' => $r->requested_date,
                 'resolved_date' => $r->resolved_date,
+                'scheduled_at' => $r->scheduled_at?->format('Y-m-d\TH:i'),
                 'electrician_id' => $r->electrician_id,
                 'electrician' => $r->electrician?->user?->name,
             ]);
@@ -61,16 +63,29 @@ class ServiceRequestController extends Controller
 
     public function assign(Request $request, ServiceRequest $serviceRequest)
     {
-        abort_if($serviceRequest->status === 'resolved', 422, 'A resolved request cannot be reassigned.');
+        abort_unless($serviceRequest->canMoveTo('assigned'), 422, 'This request can no longer be assigned.');
 
         $data = $request->validate([
             'electrician_id' => ['required', Rule::exists('electricians', 'id')->where('status', Electrician::APPROVED)],
+            'scheduled_at' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
-        $serviceRequest->update([
-            'electrician_id' => $data['electrician_id'],
-            'status' => 'assigned',
+        $electrician = Electrician::with('user')->findOrFail((int) $data['electrician_id']);
+
+        $serviceRequest->transitionTo('assigned', $request->user(), 'Assigned to '.$electrician->user->name, [
+            'electrician_id' => $electrician->id,
+            'scheduled_at' => $data['scheduled_at'] ?? null,
         ]);
+
+        return back();
+    }
+
+    public function cancel(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+        $reason = $data['reason'] ?? 'Cancelled by an administrator';
+
+        $serviceRequest->transitionTo('cancelled', $request->user(), $reason, ['cancel_reason' => $reason]);
 
         return back();
     }

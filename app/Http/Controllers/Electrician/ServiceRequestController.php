@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Electrician;
 
 use App\Http\Controllers\Controller;
 use App\Models\ServiceRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -25,9 +26,9 @@ class ServiceRequestController extends Controller
         $search = trim($request->string('q')->toString());
 
         $requests = $this->electrician()->serviceRequests()
-            ->with(['household.user', 'meter'])
+            ->with(['household.user', 'meter', 'rating'])
             ->when(
-                in_array($status, ['assigned', 'resolved'], true),
+                in_array($status, ['assigned', 'accepted', 'in_progress', 'resolved'], true),
                 fn ($query) => $query->where('status', $status),
             )
             ->when($search !== '', function ($query) use ($search) {
@@ -39,7 +40,7 @@ class ServiceRequestController extends Controller
                         ->orWhereHas('household.user', fn ($u) => $u->where('name', 'like', $like));
                 });
             })
-            ->orderByRaw("CASE status WHEN 'assigned' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN status IN ('assigned', 'accepted', 'in_progress') THEN 0 ELSE 1 END")
             ->latest('id')
             ->paginate(10)
             ->withQueryString()
@@ -53,6 +54,10 @@ class ServiceRequestController extends Controller
                 'status' => $r->status,
                 'requested_date' => $r->requested_date,
                 'resolved_date' => $r->resolved_date,
+                'scheduled_at' => $r->scheduled_at?->format('Y-m-d\TH:i'),
+                'completion_notes' => $r->completion_notes,
+                'rating' => $r->rating?->rating,
+                'rating_comment' => $r->rating?->comment,
             ]);
 
         return Inertia::render('electrician/requests/index', [
@@ -61,14 +66,38 @@ class ServiceRequestController extends Controller
         ]);
     }
 
-    public function resolve(ServiceRequest $serviceRequest)
+    /** Only MY request. */
+    private function mine(ServiceRequest $serviceRequest): void
     {
-        // Only MY request, and only if it is still assigned
         abort_unless($serviceRequest->electrician_id === $this->electrician()->id, 403);
-        abort_unless($serviceRequest->status === 'assigned', 422, 'Only assigned requests can be resolved.');
+    }
 
-        $serviceRequest->update([
-            'status' => 'resolved',
+    public function accept(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $this->mine($serviceRequest);
+        $serviceRequest->transitionTo('accepted', $request->user(), 'Accepted by the electrician');
+
+        return back();
+    }
+
+    public function start(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $this->mine($serviceRequest);
+        $serviceRequest->transitionTo('in_progress', $request->user(), 'Work started');
+
+        return back();
+    }
+
+    public function resolve(Request $request, ServiceRequest $serviceRequest)
+    {
+        $this->mine($serviceRequest);
+
+        $data = $request->validate([
+            'completion_notes' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        $serviceRequest->transitionTo('resolved', $request->user(), $data['completion_notes'], [
+            'completion_notes' => $data['completion_notes'],
             'resolved_date' => now()->toDateString(),
         ]);
 

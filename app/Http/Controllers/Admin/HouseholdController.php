@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Household;
+use App\Models\ServiceRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +21,7 @@ class HouseholdController extends Controller
         $households = Household::with('user')
             ->withCount([
                 'meters',
-                'serviceRequests as open_requests' => fn ($query) => $query->whereIn('status', ['pending', 'assigned']),
+                'serviceRequests as open_requests' => fn ($query) => $query->whereIn('status', ServiceRequest::OPEN),
             ])
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
@@ -58,7 +59,9 @@ class HouseholdController extends Controller
         return Inertia::render('admin/households/edit', [
             'household' => [
                 'id' => $household->id,
-                'name' => $household->user->name,
+                'first_name' => $household->user->first_name,
+                'middle_name' => $household->user->middle_name,
+                'last_name' => $household->user->last_name,
                 'email' => $household->user->email,
                 'address' => $household->address,
                 'phone_no' => $household->phone_no,
@@ -71,13 +74,20 @@ class HouseholdController extends Controller
         $request->merge(['email' => mb_strtolower(trim($request->string('email')->toString()))]);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($household->user_id)],
             'address' => ['required', 'string', 'max:255'],
             'phone_no' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $household->user->update(['name' => $data['name'], 'email' => $data['email']]);
+        $household->user->update([
+            'first_name' => $data['first_name'],
+            'middle_name' => $data['middle_name'] ?? null,
+            'last_name' => $data['last_name'],
+            'email' => $data['email'],
+        ]);
         $household->update(['address' => $data['address'], 'phone_no' => $data['phone_no'] ?? null]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Household updated.']);

@@ -15,6 +15,8 @@ type Electrician = {
     specialization: string | null;
     status: string;
     open_jobs: number;
+    rating_avg: number | null;
+    rating_count: number;
 };
 
 export default function Index({
@@ -71,13 +73,14 @@ export default function Index({
                                 </th>
                                 <th className="p-3 font-medium">Status</th>
                                 <th className="p-3 font-medium">Open jobs</th>
+                                <th className="p-3 font-medium">Rating</th>
                                 <th className="p-3 font-medium"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {electricians.data.length === 0 && (
                                 <tr>
-                                    <td className="p-3" colSpan={7}>
+                                    <td className="p-3" colSpan={8}>
                                         No electricians found.
                                     </td>
                                 </tr>
@@ -105,6 +108,11 @@ export default function Index({
                                         <StatusBadge status={e.status} />
                                     </td>
                                     <td className="p-3">{e.open_jobs}</td>
+                                    <td className="p-3">
+                                        {e.rating_avg !== null
+                                            ? `${e.rating_avg.toFixed(1)} / 5 (${e.rating_count})`
+                                            : '-'}
+                                    </td>
                                     <td className="space-x-3 p-3 text-right">
                                         <Link
                                             href={`/admin/electricians/${e.id}/review`}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\NotificationController;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,12 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'electricianStatus' => fn () => $user?->role === 'electrician' ? $user->electrician?->status : null,
+            'notifications' => fn () => $user ? [
+                'unread' => $user->unreadNotifications()->count(),
+                'recent' => $user->notifications()->limit(8)->get()
+                    ->map(fn ($notification) => NotificationController::present($notification))
+                    ->values(),
+            ] : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],

@@ -19,3 +19,12 @@ export type AuthLayoutProps = {
     title?: string;
     description?: string;
 };
+
+export type NotificationItem = {
+    id: string;
+    message: string;
+    url: string | null;
+    status: string | null;
+    read: boolean;
+    at: string | null;
+};

@@ -11,6 +11,8 @@ import {
     qualificationLabels,
 } from '@/lib/electrician';
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
 type Application = {
     status: string;
     status_reason: string | null;
@@ -63,6 +65,24 @@ export default function ApplicationPage({
 
     const editable =
         application.status === 'pending' || application.status === 'rejected';
+
+    function chooseFile(file: File | null) {
+        if (file && file.size > MAX_UPLOAD_BYTES) {
+            // Check here, before sending: the server would refuse a huge
+            // upload with an error page instead of a short message.
+            form.setData('file', null);
+            setFileKey((key) => key + 1);
+            form.setError(
+                'file',
+                `This file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 5 MB. Resize or compress the photo, or upload a PDF.`,
+            );
+
+            return;
+        }
+
+        form.clearErrors('file');
+        form.setData('file', file);
+    }
 
     function upload(e: FormEvent) {
         e.preventDefault();
@@ -248,10 +268,7 @@ export default function ApplicationPage({
                                     type="file"
                                     accept=".pdf,.jpg,.jpeg,.png"
                                     onChange={(e) =>
-                                        form.setData(
-                                            'file',
-                                            e.target.files?.[0] ?? null,
-                                        )
+                                        chooseFile(e.target.files?.[0] ?? null)
                                     }
                                     className="w-full text-sm"
                                 />

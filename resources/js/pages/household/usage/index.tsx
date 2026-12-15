@@ -109,7 +109,11 @@ export default function Index({ meter, records, rate, totals }: Props) {
                 <Pagination page={records} />
                 <p className="mt-4 text-sm">
                     Total: <b>{totals.kwh.toFixed(2)} kWh</b> costing{' '}
-                    <b>{peso(totals.cost)}</b> (rate {peso(rate)}/kWh)
+                    <b>{peso(totals.cost)}</b> (rate {peso(rate)}/kWh).{' '}
+                    <span className="text-muted-foreground">
+                        These are estimates. Your actual bill from your electric
+                        cooperative may differ.
+                    </span>
                 </p>
             </div>
         </>

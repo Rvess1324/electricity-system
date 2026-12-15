@@ -52,6 +52,12 @@ class Electrician extends Model
         return $this->hasMany(ServiceRequest::class);
     }
 
+    /** @return HasMany<ServiceRating, $this> */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(ServiceRating::class);
+    }
+
     /** @return HasMany<ElectricianDocument, $this> */
     public function documents(): HasMany
     {

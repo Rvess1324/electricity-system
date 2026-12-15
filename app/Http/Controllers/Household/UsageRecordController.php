@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Household;
 use App\Http\Controllers\Controller;
 use App\Models\Meter;
 use App\Models\UsageRecord;
+use App\Support\Rate;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class UsageRecordController extends Controller
     // Cost is calculated here, never typed by the user
     private function withCost(array $data): array
     {
-        $data['estimated_cost'] = round($data['kwh_used'] * config('electricity.rate'), 2);
+        $data['estimated_cost'] = round($data['kwh_used'] * Rate::perKwh(), 2);
 
         return $data;
     }
@@ -97,7 +98,7 @@ class UsageRecordController extends Controller
         return Inertia::render('household/usage/index', [
             'meter' => $meter,
             'records' => $records,
-            'rate' => config('electricity.rate'),
+            'rate' => Rate::perKwh(),
             'totals' => [
                 'kwh' => (float) $meter->usageRecords()->sum('kwh_used'),
                 'cost' => (float) $meter->usageRecords()->sum('estimated_cost'),
@@ -111,7 +112,7 @@ class UsageRecordController extends Controller
 
         return Inertia::render('household/usage/create', [
             'meter' => $meter,
-            'rate' => config('electricity.rate'),
+            'rate' => Rate::perKwh(),
         ]);
     }
 
@@ -132,7 +133,7 @@ class UsageRecordController extends Controller
         return Inertia::render('household/usage/edit', [
             'meter' => $meter,
             'record' => $usage,
-            'rate' => config('electricity.rate'),
+            'rate' => Rate::perKwh(),
         ]);
     }
 

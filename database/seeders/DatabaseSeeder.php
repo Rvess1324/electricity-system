@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Admin\DeleteAccount;
 use App\Actions\Teams\CreateTeam;
 use App\Models\Admin;
 use App\Models\Electrician;
@@ -16,10 +15,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Never create well-known demo accounts on a live site by accident.
-        if (! app()->environment(['local', 'testing']) && ! config('app.seed_demo')) {
+        // Demo accounts use a well-known password, so they are opt-in (SEED_DEMO_DATA=true),
+        // even when APP_ENV happens to be "local" on a server.
+        if (! app()->environment('testing') && ! config('app.seed_demo')) {
             $this->createAdminFromConfig();
-            $this->removeDemoAccounts();
 
             return;
         }
@@ -108,30 +107,22 @@ class DatabaseSeeder extends Seeder
 
         // Service request assigned to the electrician
         // A pending request, so the admin has something to assign
-        ServiceRequest::create([
+        $pending = ServiceRequest::create([
             'household_id' => $household->id, 'meter_id' => $meter->id,
             'issue_description' => 'Sparks near the meter box.', 'status' => 'pending',
             'requested_date' => now()->toDateString(),
         ]);
+        $pending->events()->create(['user_id' => $houseUser->id, 'status' => 'pending', 'note' => 'Request submitted']);
+
+        // Richer classroom demo data (only with SEED_DEMO_DATA=true, never in tests by default)
+        if (config('app.seed_demo')) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 
     /**
      * Create the real administrator from ADMIN_EMAIL / ADMIN_PASSWORD, once.
      */
-    /**
-     * The demo accounts share a well-known password. Where demo data is off
-     * (production), remove them if an earlier deploy created them.
-     */
-    private function removeDemoAccounts(): void
-    {
-        $keep = config('app.admin_email');
-
-        User::whereIn('email', ['admin@example.com', 'household@example.com', 'electrician@example.com'])
-            ->when(is_string($keep) && $keep !== '', fn ($query) => $query->where('email', '!=', $keep))
-            ->get()
-            ->each(fn (User $user) => app(DeleteAccount::class)->handle($user));
-    }
-
     private function createAdminFromConfig(): void
     {
         $email = config('app.admin_email');

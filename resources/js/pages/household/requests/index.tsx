@@ -12,6 +12,7 @@ type Req = {
     requested_date: string;
     resolved_date: string | null;
     electrician: string | null;
+    scheduled_at: string | null;
 };
 
 export default function Index({ requests }: { requests: Paginated<Req> }) {
@@ -51,10 +52,66 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                 </div>
 
                 <ListToolbar
-                    options={['pending', 'assigned', 'resolved']}
+                    options={[
+                        'pending',
+                        'assigned',
+                        'accepted',
+                        'in_progress',
+                        'resolved',
+                        'cancelled',
+                    ]}
                     placeholder="Search..."
                 />
-                <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+                <div className="space-y-3 md:hidden">
+                    {requests.data.length === 0 && (
+                        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            No service requests found.
+                        </p>
+                    )}
+                    {requests.data.map((r) => (
+                        <div
+                            key={r.id}
+                            className="rounded-xl border bg-card p-4 shadow-xs"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <p className="font-semibold">
+                                    Meter {r.meter_no}
+                                </p>
+                                <StatusBadge status={r.status} />
+                            </div>
+                            <p className="mt-2 text-sm">
+                                {r.issue_description}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Requested {r.requested_date}
+                                {r.electrician ? ` · ${r.electrician}` : ''}
+                                {r.scheduled_at
+                                    ? ` · Appointment ${r.scheduled_at}`
+                                    : ''}
+                            </p>
+                            <div className="mt-3 flex items-center gap-4 text-sm">
+                                <Link
+                                    href={`/household/requests/${r.id}`}
+                                    className="font-medium underline"
+                                >
+                                    View
+                                </Link>
+                                {['pending', 'assigned', 'accepted'].includes(
+                                    r.status,
+                                ) && (
+                                    <button
+                                        onClick={() => cancel(r)}
+                                        className="text-red-600 underline dark:text-red-400"
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-xs md:block">
                     <table className="w-full text-left text-sm">
                         <thead className="border-b bg-muted/50">
                             <tr>
@@ -94,11 +151,21 @@ export default function Index({ requests }: { requests: Paginated<Req> }) {
                                     <td className="p-3">
                                         {r.resolved_date ?? '-'}
                                     </td>
-                                    <td className="p-3 text-right">
-                                        {r.status === 'pending' && (
+                                    <td className="space-x-3 p-3 text-right">
+                                        <Link
+                                            href={`/household/requests/${r.id}`}
+                                            className="underline"
+                                        >
+                                            View
+                                        </Link>
+                                        {[
+                                            'pending',
+                                            'assigned',
+                                            'accepted',
+                                        ].includes(r.status) && (
                                             <button
                                                 onClick={() => cancel(r)}
-                                                className="text-red-600 underline"
+                                                className="text-red-600 underline dark:text-red-400"
                                             >
                                                 Cancel
                                             </button>

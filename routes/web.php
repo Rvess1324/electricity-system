@@ -4,7 +4,9 @@ use App\Http\Controllers\Admin\ElectricianController;
 use App\Http\Controllers\Admin\ElectricianReviewController;
 use App\Http\Controllers\Admin\EnergyTipController;
 use App\Http\Controllers\Admin\HouseholdController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Household\PlanItemController;
 use App\Http\Controllers\Household\ServiceRequestController as HouseholdServiceRequestController;
 use App\Http\Controllers\Household\TipController;
 use App\Http\Controllers\Household\UsageRecordController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +43,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('users/{user}/verify-email', [UserVerificationController::class, 'store'])->name('users.verify-email');
     Route::get('requests', [AdminServiceRequestController::class, 'index'])->name('requests.index');
     Route::patch('requests/{serviceRequest}/assign', [AdminServiceRequestController::class, 'assign'])->name('requests.assign');
+    Route::patch('requests/{serviceRequest}/cancel', [AdminServiceRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
 });
 
 // HOUSEHOLD
@@ -57,6 +64,8 @@ Route::middleware(['auth', 'verified', 'role:household'])->prefix('household')->
     Route::get('requests', [HouseholdServiceRequestController::class, 'index'])->name('requests.index');
     Route::get('requests/create', [HouseholdServiceRequestController::class, 'create'])->name('requests.create');
     Route::post('requests', [HouseholdServiceRequestController::class, 'store'])->name('requests.store');
+    Route::get('requests/{serviceRequest}', [HouseholdServiceRequestController::class, 'show'])->name('requests.show');
+    Route::post('requests/{serviceRequest}/rating', [HouseholdServiceRequestController::class, 'rate'])->name('requests.rate');
     Route::delete('requests/{serviceRequest}', [HouseholdServiceRequestController::class, 'destroy'])->name('requests.destroy');
 });
 
@@ -72,6 +81,8 @@ Route::middleware(['auth', 'verified', 'role:electrician'])->prefix('electrician
     Route::middleware('electrician.approved')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'electrician'])->name('dashboard');
         Route::get('requests', [ElectricianServiceRequestController::class, 'index'])->name('requests.index');
+        Route::patch('requests/{serviceRequest}/accept', [ElectricianServiceRequestController::class, 'accept'])->name('requests.accept');
+        Route::patch('requests/{serviceRequest}/start', [ElectricianServiceRequestController::class, 'start'])->name('requests.start');
         Route::patch('requests/{serviceRequest}/resolve', [ElectricianServiceRequestController::class, 'resolve'])->name('requests.resolve');
     });
 });
@@ -91,6 +102,12 @@ Route::prefix('{current_team}')
             });
         })->name('dashboard');
     });
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
