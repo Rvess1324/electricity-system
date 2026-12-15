@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use stdClass;
 
 class ReportController extends Controller
 {
@@ -48,8 +49,13 @@ class ReportController extends Controller
             ->map(fn (ServiceRequest $request) => Carbon::parse((string) $request->requested_date)
                 ->diffInDays(Carbon::parse((string) $request->resolved_date)));
 
-        // --- ratings
+        // --- ratings (grouped in SQL with HAVING)
         $ratingCount = ServiceRating::count();
+        $ratingDistribution = DB::table('service_ratings')
+            ->select('rating', DB::raw('COUNT(*) as total'))
+            ->groupBy('rating')
+            ->havingRaw('COUNT(*) > 0')
+            ->pluck('total', 'rating');
 
         // --- best performing electricians
         $electricians = Electrician::query()
@@ -73,6 +79,34 @@ class ReportController extends Controller
 
         $since = now()->subDays(29)->toDateString();
 
+        // --- top households by recorded usage in the last 30 days (multi-table JOIN + GROUP BY + HAVING)
+        $topHouseholds = DB::table('households')
+            ->join('users', 'users.id', '=', 'households.user_id')
+            ->join('meters', 'meters.household_id', '=', 'households.id')
+            ->join('usage_records', 'usage_records.meter_id', '=', 'meters.id')
+            ->where('usage_records.usage_date', '>=', $since)
+            ->select(
+                'households.id',
+                'users.name',
+                'households.address',
+                DB::raw('COUNT(usage_records.id) as readings'),
+                DB::raw('ROUND(SUM(usage_records.kwh_used), 1) as total_kwh'),
+                DB::raw('ROUND(SUM(usage_records.estimated_cost), 2) as total_cost'),
+            )
+            ->groupBy('households.id', 'users.name', 'households.address')
+            ->havingRaw('SUM(usage_records.kwh_used) > 0')
+            ->orderByDesc('total_kwh')
+            ->limit(5)
+            ->get()
+            ->map(fn (stdClass $row) => [
+                'id' => (int) $row->id,
+                'name' => (string) $row->name,
+                'address' => (string) $row->address,
+                'readings' => (int) $row->readings,
+                'total_kwh' => (float) $row->total_kwh,
+                'total_cost' => (float) $row->total_cost,
+            ]);
+
         return Inertia::render('admin/reports', [
             'totals' => [
                 'requests' => ServiceRequest::count(),
@@ -86,10 +120,11 @@ class ReportController extends Controller
                 'average' => $ratingCount > 0 ? round((float) ServiceRating::avg('rating'), 1) : null,
                 'count' => $ratingCount,
                 'distribution' => collect(range(5, 1))
-                    ->map(fn (int $stars) => ['stars' => $stars, 'count' => ServiceRating::where('rating', $stars)->count()])
+                    ->map(fn (int $stars) => ['stars' => $stars, 'count' => (int) ($ratingDistribution[$stars] ?? 0)])
                     ->values(),
             ],
             'electricians' => $electricians,
+            'top_households' => $topHouseholds,
             'usage' => [
                 'kwh' => round((float) UsageRecord::where('usage_date', '>=', $since)->sum('kwh_used'), 1),
                 'cost' => round((float) UsageRecord::where('usage_date', '>=', $since)->sum('estimated_cost'), 2),

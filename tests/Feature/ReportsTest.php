@@ -5,6 +5,7 @@ use App\Models\Household;
 use App\Models\Meter;
 use App\Models\ServiceRating;
 use App\Models\ServiceRequest;
+use App\Models\UsageRecord;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -104,4 +105,29 @@ test('only admins can open the reports', function () {
 
 test('guests are redirected away from the reports', function () {
     $this->get('/admin/reports')->assertRedirect();
+});
+
+test('the reports summarize household usage across joined tables', function () {
+    $user = User::factory()->create(['role' => 'household', 'name' => 'Usage Household']);
+    $household = Household::create(['user_id' => $user->id, 'address' => '789 Meter Ave']);
+    $meter = Meter::create([
+        'household_id' => $household->id,
+        'meter_no' => 'REP-USG-1',
+        'meter_type' => 'Single-phase',
+        'installation_date' => '2024-01-01',
+    ]);
+    UsageRecord::create([
+        'meter_id' => $meter->id,
+        'usage_date' => now()->toDateString(),
+        'kwh_used' => 12.5,
+        'estimated_cost' => 150.0,
+    ]);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->get('/admin/reports')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('top_households.0.name', 'Usage Household')
+            ->where('top_households.0.readings', 1)
+            ->where('top_households.0.total_kwh', 12.5));
 });
