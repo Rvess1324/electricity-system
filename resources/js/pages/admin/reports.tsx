@@ -25,6 +25,14 @@ type Props = {
         rating_avg: number | null;
         rating_count: number;
     }[];
+    top_households: {
+        id: number;
+        name: string;
+        address: string;
+        readings: number;
+        total_kwh: number;
+        total_cost: number;
+    }[];
     usage: { kwh: number; cost: number };
 };
 
@@ -62,6 +70,7 @@ export default function Reports({
     by_month,
     ratings,
     electricians,
+    top_households,
     usage,
 }: Props) {
     const maxStatus = Math.max(0, ...by_status.map((s) => s.count));
@@ -232,6 +241,66 @@ export default function Reports({
                                             ) : (
                                                 '-'
                                             )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-lg font-semibold">
+                        Top households by usage (last 30 days)
+                    </h2>
+                    <div className="overflow-x-auto rounded-xl border bg-card">
+                        <table className="w-full text-left text-sm">
+                            <thead className="border-b bg-muted/50 text-muted-foreground">
+                                <tr>
+                                    <th className="p-3 font-medium">
+                                        Household
+                                    </th>
+                                    <th className="p-3 font-medium">Address</th>
+                                    <th className="p-3 font-medium">
+                                        Readings
+                                    </th>
+                                    <th className="p-3 font-medium">
+                                        Total usage
+                                    </th>
+                                    <th className="p-3 font-medium">
+                                        Estimated cost
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {top_households.length === 0 && (
+                                    <tr>
+                                        <td
+                                            className="p-6 text-center text-muted-foreground"
+                                            colSpan={5}
+                                        >
+                                            No recorded usage in the last 30
+                                            days.
+                                        </td>
+                                    </tr>
+                                )}
+                                {top_households.map((h) => (
+                                    <tr
+                                        key={h.id}
+                                        className="border-b last:border-0"
+                                    >
+                                        <td className="p-3">{h.name}</td>
+                                        <td className="p-3 text-muted-foreground">
+                                            {h.address}
+                                        </td>
+                                        <td className="p-3 tabular-nums">
+                                            {h.readings}
+                                        </td>
+                                        <td className="p-3 tabular-nums">
+                                            {h.total_kwh.toFixed(1)} kWh
+                                        </td>
+                                        <td className="p-3 tabular-nums">
+                                            {peso(h.total_cost)}
                                         </td>
                                     </tr>
                                 ))}
