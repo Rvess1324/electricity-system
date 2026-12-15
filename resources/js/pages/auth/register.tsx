@@ -84,21 +84,54 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                 )}
                             </fieldset>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    type="text"
-                                    required
-                                    autoFocus
-                                    autoComplete="name"
-                                    name="name"
-                                    placeholder="Full name"
-                                />
-                                <InputError
-                                    message={errors.name}
-                                    className="mt-2"
-                                />
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="first_name">
+                                        First name
+                                    </Label>
+                                    <Input
+                                        id="first_name"
+                                        type="text"
+                                        required
+                                        autoFocus
+                                        autoComplete="given-name"
+                                        name="first_name"
+                                        placeholder="First name"
+                                    />
+                                    <InputError message={errors.first_name} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="middle_name">
+                                        Middle name{' '}
+                                        <span className="text-xs font-normal text-muted-foreground">
+                                            (optional)
+                                        </span>
+                                    </Label>
+                                    <Input
+                                        id="middle_name"
+                                        type="text"
+                                        autoComplete="additional-name"
+                                        name="middle_name"
+                                        placeholder="Middle name"
+                                    />
+                                    <InputError message={errors.middle_name} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="last_name">
+                                        Last name
+                                    </Label>
+                                    <Input
+                                        id="last_name"
+                                        type="text"
+                                        required
+                                        autoComplete="family-name"
+                                        name="last_name"
+                                        placeholder="Last name"
+                                    />
+                                    <InputError message={errors.last_name} />
+                                </div>
                             </div>
 
                             <div className="grid gap-2">

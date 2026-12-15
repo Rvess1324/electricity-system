@@ -31,7 +31,10 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         $data = Validator::make($input, [
-            ...$this->profileRules(),
+            'first_name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => $this->emailRules(),
             'password' => $this->passwordRules(),
             'role' => ['required', Rule::in(['household', 'electrician'])],
             'phone_no' => ['required', 'string', 'max:20'],
@@ -48,7 +51,9 @@ class CreateNewUser implements CreatesNewUsers
 
         return DB::transaction(function () use ($data) {
             $user = User::create([
-                'name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => $data['role'],
